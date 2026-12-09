@@ -65,10 +65,15 @@ public class BuildsController
                 // Update copyright if needed
                 var company = VersionInfo.GetCompany(path.Path, _statusWriter).FirstOrDefault() ?? string.Empty;
                 VersionInfo.UpdateCopyright(path.Path, company, DateTime.Now.Year, _statusWriter);
+                var projectPath = ExtensionMethods.PathExpandCombine(path.Path);
+                var filesToCommit = Directory.EnumerateFiles(projectPath, "AssemblyInfo.cs", SearchOption.AllDirectories)
+                    .Concat(Directory.EnumerateFiles(projectPath, "*.csproj", SearchOption.AllDirectories))
+                    .ToList();
                 // Add release notes
+                var releaseNotesPath = ReleaseNotes.GetReleaseNotesPath(path.Path);
                 ReleaseNotes.AppendNotes(path.Path, DateTime.Now, buildVersion, description?.Split(['.'], StringSplitOptions.RemoveEmptyEntries) ?? []);
-                // TODO: Check in project files and release notes. eg:
-                // GitUtils.Commit(path.Path, "chore: Update release notes and version numbers");
+                filesToCommit.Add(releaseNotesPath);
+                GitUtils.Commit(path.Path, filesToCommit, $"chore: Update release history and version {buildVersion}", _statusWriter);
                 // Add tag to source control, push tag to origin if present
                 GitUtils.Tag(path.Path, buildVersion, _statusWriter);
                 // TODO: build the actual packages

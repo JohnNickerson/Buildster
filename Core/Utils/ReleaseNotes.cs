@@ -28,15 +28,8 @@ namespace AssimilationSoftware.Buildster.Core.Utils
 
         public static void AppendNotes(string path, DateTime? releaseDate, VersionNumber newVersion, string[] releaseNotes, IFileSystem fileSystem = null)
         {
-            if (fileSystem == null)
-            {
-                fileSystem = new FileSystem();
-            }
-            var expandedPath = System.Environment.ExpandEnvironmentVariables(path);
-            if (!fileSystem.File.Exists(expandedPath) && fileSystem.Directory.Exists(expandedPath))
-            {
-                expandedPath = fileSystem.Path.Combine(expandedPath, "ReadMe.md");
-            }
+            fileSystem ??= new FileSystem();
+            var expandedPath = GetReleaseNotesPath(path, fileSystem);
             var contents = new StringBuilder();
             if (fileSystem.File.Exists(expandedPath) && !fileSystem.File.ReadAllText(expandedPath).EndsWith(System.Environment.NewLine))
             {
@@ -60,6 +53,17 @@ namespace AssimilationSoftware.Buildster.Core.Utils
                 }
             }
             fileSystem.File.AppendAllText(expandedPath, contents.ToString());
+        }
+
+        public static string GetReleaseNotesPath(string path, IFileSystem fileSystem = null)
+        {
+            fileSystem ??= new FileSystem();
+            var expandedPath = System.Environment.ExpandEnvironmentVariables(path);
+            if (!fileSystem.File.Exists(expandedPath) && fileSystem.Directory.Exists(expandedPath))
+            {
+                expandedPath = fileSystem.Path.Combine(expandedPath, "ReadMe.md");
+            }
+            return expandedPath;
         }
     }
 }
