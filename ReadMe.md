@@ -38,3 +38,5 @@ The application is targeted for use in Windows environments, with cross-platform
 	- Set LastPromoted date for new builds.
 - 2026-11-04: Build 0.6.5.2
 	- Use correct company name string for SDK project files.
+- 2026-12-09: Build 0.6.6.0
+	- Automatically check in version number updates.
