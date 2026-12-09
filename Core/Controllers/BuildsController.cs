@@ -104,12 +104,7 @@ public class BuildsController
                 return 0;
             }
             // TODO: Perhaps mark a build as rejected once we have build history in place. Will require a new property.
-            context.Builds.Remove(build);
-            context.SaveChanges();
-            if (!dataOnly)
-            {
-                // TODO: Attempt to delete the build files from disk.
-            }
+            RejectBuild(context, build, dataOnly);
             if (build.Environment is null)
             {
                 _statusWriter.Write($"Build {build.Version} removed from {build.Project.Name}");
@@ -120,6 +115,16 @@ public class BuildsController
             }
         }
         return 0;
+    }
+
+    private void RejectBuild(BuildsContext context, Build build, bool dataOnly)
+    {
+        context.Builds.Remove(build);
+        context.SaveChanges();
+        if (!dataOnly)
+        {
+            // TODO: Delete files on disk.
+        }
     }
 
     public int Update(string projectName, string sourceEnvironment, bool dataOnly)
@@ -144,11 +149,7 @@ public class BuildsController
             var existingBuild = buildRepo.FindDeployedBuild(projectName, nextEnvironment);
             if (existingBuild != null)
             {
-                buildRepo.Builds.Remove(existingBuild);
-                if (!dataOnly)
-                {
-                    // TODO: Delete existing files.
-                }
+                RejectBuild(buildRepo, existingBuild, dataOnly);
                 _statusWriter.Write($"Existing build '{existingBuild.Version}' for project '{projectName}' in environment '{nextEnvironment}' rejected.");
             }
             // 3. Promote the build to the next environment.
