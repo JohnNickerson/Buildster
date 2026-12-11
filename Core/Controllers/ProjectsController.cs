@@ -202,4 +202,31 @@ public class ProjectsController
         }
         return 0;
     }
+
+    public int GenerateBuildScript(string name)
+    {
+        using (var context = new BuildsContext(_contextOptions))
+        {
+            var project = context.FindProject(name);
+            if (project == null)
+            {
+                _statusWriter.Write($"Project {name} not found");
+                return 0;
+            }
+            var integration = context.FindEnvironmentPath(name, System.Environment.MachineName, "Integration");
+            if (integration == null)
+            {
+                _statusWriter.Write($"Please configure a path for the Integration environment for this project first.");
+                return 0;
+            }
+            foreach (var package in context.Packages.Where(p => p.ProjectId == project.ProjectId))
+            {
+                _statusWriter.Write($"cd {package.SourceFolder}");
+                _statusWriter.Write($"dotnet {(package.IsNuGet ? "pack" : "publish")} -o {Path.Combine(integration.Path, package.DeployFolder)}");
+                _statusWriter.Write("cd ..");
+                _statusWriter.Write(string.Empty);
+            }
+        }
+        return 0;
+    }
 }
