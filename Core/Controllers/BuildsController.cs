@@ -246,6 +246,49 @@ public class BuildsController
         return 0;
     }
 
+    /// <summary>
+    /// List all pending promotions in an order that will prevent one overwriting another.
+    /// </summary>
+    public int ShowPromotionPlan()
+    {
+        using (var context = new BuildsContext(_contextOptions))
+        {
+            var builds = context.Builds
+                .Include(b => b.Project)
+                .Include(b => b.Environment)
+                .ToList();
+            // 1. Testing to Production
+            foreach (var build in builds.Where(b => b.Environment?.Name == "Testing"))
+            {
+                _statusWriter.Write($"{build.Project.Name} v{build.Version} Testing -> Production");
+            }
+            _statusWriter.Write(string.Empty);
+            // 2. Integration to Testing
+            foreach (var build in builds.Where(b => b.Environment?.Name == "Integration"))
+            {
+                _statusWriter.Write($"{build.Project.Name} v{build.Version} Integration -> Testing");                
+            }
+            _statusWriter.Write(string.Empty);
+            // 3. Pending to Integration
+            foreach (var project in context.Projects.OrderBy(p => p.Name))
+            {
+                IEnumerable<string> gitMessages = Enumerable.Empty<string>();
+                var path = context.FindProjectPath(project, System.Environment.MachineName);
+                // Get recent Git history for the main branch and show a list of commit messages
+                if (path != null && Directory.Exists(path.Path))
+                {
+                    gitMessages = GitUtils.GetRecentGitHistory(path.Path);
+                    if (gitMessages.Any())
+                    {
+                        _statusWriter.Write($"{project.Name} new build -> Integration");
+                    }
+                }
+            }
+        }
+
+        return 0;
+    }
+
     private static TableCell DisplayCell(Build? build)
     {
         if (build == null)

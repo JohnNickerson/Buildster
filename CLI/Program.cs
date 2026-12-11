@@ -49,6 +49,7 @@ public class Program
             .WithParsed<ListMachinesOptions>(_ => new MachinesController(statusWriter, tableWriter).List())
             .WithParsed<ListPackagesOptions>(opts => new PackagesController(statusWriter, tableWriter).List(opts.ProjectName))
             .WithParsed<ListProjectsOptions>(opts => new ProjectsController(statusWriter, tableWriter).List(opts.Verbose))
+            .WithParsed<PromotionPlanOptions>(opts => new BuildsController(statusWriter, tableWriter).ShowPromotionPlan())
             .WithParsed<SetCopyrightOptions>(opts => new ProjectsController(statusWriter, tableWriter).SetCopyright(opts.ProjectName, opts.CompanyName, opts.YearString))
             .WithParsed<SetEnvironmentPathOptions>(opts => new EnvironmentsController(statusWriter, tableWriter).SetPath(opts.ProjectName, opts.MachineName, opts.EnvironmentName, opts.Folder))
             .WithParsed<UpdateBuildOptions>(opts => new BuildsController(statusWriter, tableWriter).Update(opts.ProjectName, opts.Environment, opts.DataOnly))
