@@ -1,3 +1,4 @@
+using System.Runtime;
 using AssimilationSoftware.Buildster.Core;
 using AssimilationSoftware.Buildster.Core.Interfaces;
 using AssimilationSoftware.Buildster.Core.Model;
@@ -123,7 +124,12 @@ public class BuildsController
         context.SaveChanges();
         if (!dataOnly)
         {
-            // TODO: Delete files on disk.
+            // Delete files on disk.
+            string? envName = build.Environment?.Name;
+            if (envName == null) return;
+            var deployedPath = context.FindEnvironmentPath(build.Project.Name, System.Environment.MachineName, envName);
+            if (deployedPath == null) return;
+            Directory.Delete(deployedPath.Path, true);
         }
     }
 
@@ -165,7 +171,18 @@ public class BuildsController
             buildRepo.SaveChanges();
             if (!dataOnly)
             {
-                // TODO: Move build files to next environment.
+                var sourceEnvironmentPath = buildRepo.FindEnvironmentPath(projectName, System.Environment.MachineName, sourceEnvironment);
+                var targetEnvironmentPath = buildRepo.FindEnvironmentPath(projectName, System.Environment.MachineName, nextEnvironment);
+                if (sourceEnvironmentPath != null && targetEnvironmentPath != null)
+                {
+                    // Move build files to next environment.
+                    // 1. Copy files from current folder to target_temp
+                    Microsoft.VisualBasic.FileIO.FileSystem.CopyDirectory(sourceEnvironmentPath.Path, $"{targetEnvironmentPath.Path}_temp");
+                    // 2. Delete existing target folder, if any
+                    Directory.Delete(targetEnvironmentPath.Path, true);
+                    // 3. Rename target_temp to target
+                    Directory.Move($"{targetEnvironmentPath.Path}_temp", targetEnvironmentPath.Path);
+                }
             }
             _statusWriter.Write($"Build '{build.Version}' for project '{projectName}' promoted to '{nextEnvironment}'.");
             List(projectName);
